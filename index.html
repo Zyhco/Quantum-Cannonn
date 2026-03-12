@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Quantum Cannon · 3D Artillery</title>
+    <style>
+        /* === RESET & DASAR iOS === */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #000;
+            color: #fff;
+            touch-action: none;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        #ui-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* === HAMBURGER MENU === */
+        #menuToggle {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            width: 48px;
+            height: 48px;
+            background: rgba(30, 30, 40, 0.75);
+            backdrop-filter: blur(25px) saturate(180%);
+            -webkit-backdrop-filter: blur(25px) saturate(180%);
+            border-radius: 30px;
+            border: 0.5px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 10px 25px -8px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            pointer-events: auto;
+            z-index: 200;
+            transition: background 0.2s, transform 0.2s;
+        }
+        #menuToggle:active {
+            transform: scale(0.92);
+            background: rgba(50, 55, 70, 0.9);
+        }
+        #menuToggle span {
+            width: 24px;
+            height: 3px;
+            background: white;
+            border-radius: 3px;
+            transition: all 0.3s;
+        }
+        #menuToggle.open span:nth-child(1) {
+            transform: rotate(45deg) translate(6px, 6px);
+        }
+        #menuToggle.open span:nth-child(2) {
+            opacity: 0;
+        }
+        #menuToggle.open span:nth-child(3) {
+            transform: rotate(-45deg) translate(6px, -6px);
+        }
+
+        /* === SLIDE MENU === */
+        #slideMenu {
+            position: absolute;
+            top: 16px;
+            left: 70px;
+            height: 48px;
+            background: rgba(30, 30, 40, 0.75);
+            backdrop-filter: blur(25px) saturate(180%);
+            -webkit-backdrop-filter: blur(25px) saturate(180%);
+            border-radius: 30px;
+            border: 0.5px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 10px 25px -8px rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            padding: 0 8px;
+            gap: 8px;
+            pointer-events: auto;
+            z-index: 190;
+            transition: width 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.3s, transform 0.3s;
+            width: 0;
+            opacity: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            transform-origin: left center;
+        }
+        #slideMenu.open {
+            width: 360px;
+            opacity: 1;
+            padding: 0 12px;
+        }
+
+        .menu-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            color: #f0f0f0;
+            font-size: 0.7rem;
+            font-weight: 500;
+            cursor: pointer;
+            padding: 6px 10px;
+            border-radius: 40px;
+            min-width: 70px;
+            transition: background 0.2s;
+            border: 0.5px solid transparent;
+            outline: none;
+        }
+        .menu-item:active {
+            background: rgba(255, 255, 255, 0.15);
+        }
+        .menu-item span {
+            font-size: 1.5rem;
+            margin-bottom: 2px;
+            filter: drop-shadow(0 2px 5px rgba(0,200,255,0.3));
+            transition: transform 0.2s ease;
+        }
+        .menu-item.bounce span {
+            animation: dockBounce 0.3s ease;
+        }
+        @keyframes dockBounce {
+            0% { transform: translateY(0) scale(1); }
+            30% { transform: translateY(-8px) scale(1.2); }
+            60% { transform: translateY(2px) scale(0.9); }
+            100% { transform: translateY(0) scale(1); }
+        }
+        .menu-item small {
+            font-size: 0.55rem;
+            opacity: 0.8;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+
+        /* === TOP BAR === */
+        #top-bar {
+            position: absolute;
+            top: 70px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 16px;
+            pointer-events: none;
+        }
+
+        #game-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #6ec8ff, #ffffff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+            text-shadow: 0 2px 10px rgba(0,200,255,0.3);
+        }
+
+        #stats-panel {
+            background: rgba(40, 45, 55, 0.7);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-radius: 40px;
+            padding: 6px 18px;
+            border: 0.5px solid rgba(255,255,255,0.2);
+            display: flex;
+            gap: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+        }
+
+        .stat {
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #fff;
+            text-shadow: 0 0 8px #00b8ff;
+            line-height: 1.2;
+        }
+        .stat-label {
+            font-size: 0.6rem;
+            color: #aab8c5;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        /* Progress bar target */
+        #target-progress {
+            position: absolute;
+            top: 125px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 180px;
+            height: 6px;
+            background: rgba(80, 90, 110, 0.4);
+            border-radius: 8px;
+            overflow: hidden;
+            backdrop-filter: blur(4px);
+            border: 0.5px solid rgba(255,255,255,0.2);
+            pointer-events: none;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+        #target-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #00c3ff, #9d4eff);
+            border-radius: 8px;
+            transition: width 0.25s ease-out;
+        }
+        @keyframes progressPulse {
+            0% { filter: brightness(1); }
+            50% { filter: brightness(1.5); }
+            100% { filter: brightness(1); }
+        }
+        #target-progress-fill.pulse {
+            animation: progressPulse 0.3s ease;
+        }
+
+        /* === BOTTOM PANEL (kontrol) === */
+        #bottom-panel {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 96%;
+            max-width: 460px;
+            background: rgba(35, 40, 50, 0.75);
+            backdrop-filter: blur(25px) saturate(180%);
+            -webkit-backdrop-filter: blur(25px) saturate(180%);
+            border-radius: 28px;
+            padding: 16px 14px;
+            border: 0.5px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 15px 35px -10px black, 0 0 0 0.5px rgba(255,255,255,0.1) inset;
+            pointer-events: auto;
+            color: #f0f0f0;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            max-height: 48vh;
+            overflow-y: auto;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        #bottom-panel.bottom-hidden {
+            transform: translate(-50%, 120%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        #bottom-panel::-webkit-scrollbar {
+            width: 4px;
+        }
+        #bottom-panel::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        #bottom-panel::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.3);
+            border-radius: 20px;
+        }
+
+        .control-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .slider-group {
+            flex: 1;
+            min-width: 110px;
+        }
+        .slider-group label {
+            display: block;
+            margin-bottom: 4px;
+            color: #b0c0d0;
+            font-size: 0.65rem;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            margin-left: 4px;
+        }
+        .slider-group input[type=range] {
+            width: 100%;
+            height: 28px;
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        .slider-group input[type=range]::-webkit-slider-runnable-track {
+            height: 4px;
+            background: rgba(100, 110, 130, 0.5);
+            border-radius: 10px;
+            border: 0.5px solid rgba(255,255,255,0.1);
+        }
+        .slider-group input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            margin-top: -9px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5), 0 0 0 2px rgba(0,150,255,0.3);
+            border: 1px solid rgba(255,255,255,0.8);
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .slider-group input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: #f0f9ff;
+        }
+        .slider-values {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.65rem;
+            color: #9db8e0;
+            margin-top: 2px;
+            padding: 0 4px;
+        }
+        .advanced-controls {
+            display: flex;
+            gap: 10px;
+            background: rgba(20, 25, 35, 0.6);
+            border-radius: 20px;
+            padding: 14px 10px;
+            border: 0.5px solid rgba(255,255,255,0.1);
+            flex-wrap: wrap;
+        }
+        .btn {
+            background: rgba(60, 70, 85, 0.8);
+            border: 0.5px solid rgba(255,255,255,0.2);
+            color: white;
+            padding: 12px 14px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            flex: 1;
+            min-width: 70px;
+            touch-action: manipulation;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            letter-spacing: 0.2px;
+        }
+        .btn:active {
+            transform: scale(0.97);
+            background: rgba(80, 95, 115, 0.9);
+        }
+        .btn-primary {
+            background: linear-gradient(145deg, #007aff, #005bb5);
+            border: 0.5px solid rgba(255,255,255,0.3);
+            box-shadow: 0 6px 14px rgba(0,122,255,0.4);
+        }
+
+        /* === INDICATOR ANGIN & ACHIEVEMENT === */
+        #windIndicator {
+            position: absolute;
+            top: 125px;
+            left: 16px;
+            background: rgba(40, 45, 60, 0.7);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            padding: 8px 14px;
+            border-radius: 30px;
+            border: 0.5px solid rgba(255,255,255,0.2);
+            color: #b8e2ff;
+            font-size: 0.8rem;
+            pointer-events: none;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+            border-left: 3px solid #4aa0ff;
+        }
+        #achievements-panel {
+            position: absolute;
+            top: 130px;
+            right: 16px;
+            width: 150px;
+            background: rgba(30, 35, 45, 0.75);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 22px;
+            padding: 12px 10px;
+            border: 0.5px solid rgba(255,215,0,0.3);
+            pointer-events: none;
+            font-size: 0.8rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            border-left: 3px solid #ffd966;
+        }
+        #achievements-panel h3 {
+            margin: 0 0 8px 0;
+            color: #ffd966;
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+        }
+        .achievement {
+            font-size: 0.7rem;
+            margin: 6px 0;
+            color: #b0b8c5;
+            transition: color 0.3s;
+            padding-left: 6px;
+        }
+        .achievement.unlocked {
+            color: #ffd966;
+            font-weight: 600;
+        }
+
+        /* === COMBO POPUP === */
+        #combo-popup {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            font-weight: 800;
+            color: white;
+            text-shadow: 0 0 30px #ffaa00, 0 0 50px #ff5500;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+            z-index: 300;
+            white-space: nowrap;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            letter-spacing: -1px;
+        }
+        #combo-popup.active {
+            opacity: 1;
+            animation: comboFloat 1s ease-out forwards;
+        }
+        @keyframes comboFloat {
+            0% { transform: translate(-50%, -30%) scale(0.8); opacity: 0; }
+            30% { transform: translate(-50%, -70%) scale(1.3); opacity: 1; }
+            100% { transform: translate(-50%, -150%) scale(1); opacity: 0; }
+        }
+
+        /* === POPUP CAROUSEL (INFO) === */
+        .popup {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .popup-content {
+            background: rgba(35, 40, 50, 0.85);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            padding: 28px 20px;
+            border-radius: 48px;
+            border: 0.5px solid rgba(255,255,255,0.2);
+            box-shadow: 0 30px 60px -20px black, 0 0 0 1px rgba(255,255,255,0.1) inset;
+            text-align: center;
+            width: 85%;
+            max-width: 380px;
+            max-height: 75vh;
+            overflow-y: auto;
+            animation: popupIn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+            color: #f0f0f0;
+        }
+        @keyframes popupIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .carousel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .carousel-nav {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            width: 40px;
+            height: 40px;
+            border-radius: 20px;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: 0.2s;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 0.5px solid rgba(255,255,255,0.2);
+        }
+        .carousel-nav:active {
+            background: rgba(255,255,255,0.3);
+            transform: scale(0.9);
+        }
+        .carousel-body {
+            min-height: 200px;
+            text-align: left;
+            padding: 16px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 24px;
+            margin-bottom: 20px;
+            font-size: 1rem;
+            line-height: 1.5;
+            color: #ddd;
+            overflow-y: auto;
+            pointer-events: auto;
+            max-height: 300px;
+        }
+        .carousel-body p {
+            margin-bottom: 8px;
+        }
+        .profile-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px 12px;
+            margin: 10px 0;
+        }
+        .profile-item {
+            text-align: center;
+        }
+        .profile-avatar {
+            width: 64px;
+            height: 64px;
+            border-radius: 32px;
+            background: linear-gradient(145deg, #3a6ea5, #1e3b5a);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 8px;
+            font-size: 2rem;
+            font-weight: 600;
+            color: white;
+            box-shadow: 0 8px 18px rgba(0,160,255,0.4);
+            border: 1.5px solid rgba(255,255,255,0.3);
+        }
+        .profile-name {
+            color: #fff;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .hidden {
+            display: none !important;
+        }
+
+        /* === OVERLAY TRANSISI LEVEL === */
+        #level-transition {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+        #level-transition.show {
+            opacity: 1;
+            pointer-events: none;
+        }
+        #level-transition .level-text {
+            font-size: 4rem;
+            font-weight: 800;
+            color: white;
+            text-shadow: 0 0 30px cyan;
+            transform: scale(0.8);
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        #level-transition.show .level-text {
+            transform: scale(1);
+        }
+    </style>
+</head>
+<body>
+    <div id="ui-container">
+        <!-- Hamburger Menu -->
+        <div id="menuToggle">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+
+        <!-- Slide Menu -->
+        <div id="slideMenu">
+            <button class="menu-item" id="navAboutSlide">
+                <span>📖</span>
+                <small>Tentang</small>
+            </button>
+            <button class="menu-item" id="navHowToSlide">
+                <span>🎮</span>
+                <small>Cara Main</small>
+            </button>
+            <button class="menu-item" id="navDevSlide">
+                <span>👨‍💻</span>
+                <small>Developer</small>
+            </button>
+            <button class="menu-item" id="navVersionSlide">
+                <span>📌</span>
+                <small>v2.1</small>
+            </button>
+        </div>
+
+        <!-- Tombol toggle bottom panel -->
+        <div id="toggle-bottom" style="position:absolute; bottom:16px; right:16px; width:44px; height:44px; background:rgba(40,45,55,0.85); backdrop-filter:blur(15px); border-radius:30px; display:flex; align-items:center; justify-content:center; font-size:1.6rem; color:white; border:0.5px solid rgba(255,255,255,0.25); box-shadow:0 6px 16px rgba(0,0,0,0.4); cursor:pointer; pointer-events:auto; z-index:250;">▼</div>
+
+        <div id="top-bar">
+            <div id="game-title">⚡ QUANTUM CANNON</div>
+            <div id="stats-panel">
+                <div class="stat"><span class="stat-value" id="scoreDisplay">0</span><div class="stat-label">SKOR</div></div>
+                <div class="stat"><span class="stat-value" id="levelDisplay">1</span><div class="stat-label">LEVEL</div></div>
+                <div class="stat"><span class="stat-value" id="comboDisplay">0</span><div class="stat-label">KOMBO</div></div>
+            </div>
+        </div>
+
+        <div id="target-progress"><div id="target-progress-fill"></div></div>
+        <div id="windIndicator" class="hidden">🌬️ <span id="windValue">(0,0)</span> <span id="gustValue"></span></div>
+        <div id="achievements-panel"><h3>🏆 PENCAPAIAN</h3><div id="achievement-list"></div></div>
+
+        <!-- Bottom Panel Kontrol (tanpa settings) -->
+        <div id="bottom-panel">
+            <div class="control-row">
+                <div class="slider-group">
+                    <label>ELEVASI θ</label>
+                    <input type="range" id="thetaSlider" min="0" max="90" value="45" step="0.5">
+                    <div class="slider-values"><span>0°</span><span id="thetaValue">45°</span><span>90°</span></div>
+                </div>
+                <div class="slider-group">
+                    <label>AZIMUT φ</label>
+                    <input type="range" id="phiSlider" min="-90" max="90" value="0" step="0.5">
+                    <div class="slider-values"><span>-90°</span><span id="phiValue">0°</span><span>90°</span></div>
+                </div>
+                <div class="slider-group">
+                    <label>KECEPATAN</label>
+                    <input type="range" id="speedSlider" min="10" max="80" value="40" step="1">
+                    <div class="slider-values"><span>10</span><span id="speedValue">40</span><span>80</span></div>
+                </div>
+            </div>
+            <div class="advanced-controls">
+                <div class="slider-group">
+                    <label>MASSA</label>
+                    <input type="range" id="massSlider" min="0.5" max="5" value="1" step="0.1">
+                    <div class="slider-values"><span>0.5</span><span id="massValue">1.0</span><span>5.0</span></div>
+                </div>
+                <div class="slider-group">
+                    <label>DRAG</label>
+                    <input type="range" id="dragSlider" min="0" max="0.5" value="0.1" step="0.01">
+                    <div class="slider-values"><span>0</span><span id="dragValue">0.10</span><span>0.5</span></div>
+                </div>
+                <div class="slider-group">
+                    <label>LEDAKAN</label>
+                    <input type="range" id="blastSlider" min="0" max="5" value="1" step="0.5">
+                    <div class="slider-values"><span>0</span><span id="blastValue">1.0</span><span>5.0</span></div>
+                </div>
+            </div>
+            <div class="control-row" style="gap:5px;">
+                <button class="btn btn-primary" id="launchBtn">🚀 LUNCUR</button>
+                <button class="btn btn-secondary" id="resetBtn">↺ RESET</button>
+                <button class="btn btn-secondary" id="nextLevelBtn">➡️ NEXT</button>
+                <button class="btn btn-secondary" id="pauseBtn">⏸️</button>
+            </div>
+        </div>
+        <div id="combo-popup"></div>
+    </div>
+
+    <!-- POPUP CAROUSEL INFO -->
+    <div id="infoPopup" class="popup hidden">
+        <div class="popup-content carousel">
+            <div class="carousel-header">
+                <button class="carousel-nav carousel-prev" id="infoPrev">←</button>
+                <h1 id="infoTitle">Tentang Game</h1>
+                <button class="carousel-nav carousel-next" id="infoNext">→</button>
+            </div>
+            <div id="infoContent" class="carousel-body"></div>
+            <button class="btn btn-primary" id="closeInfoBtn">TUTUP</button>
+        </div>
+    </div>
+
+    <!-- Popup Menang & Pause -->
+    <div id="winPopup" class="popup hidden">
+        <div class="popup-content">
+            <h1>🎉 MENANG!</h1>
+            <p id="winMessage">Level selesai!</p>
+            <button class="btn btn-primary" id="continueBtn">LANJUT</button>
+        </div>
+    </div>
+
+    <div id="pause-menu" class="popup hidden">
+        <div class="popup-content" style="padding:20px;">
+            <h2>⏸️ PAUSE</h2>
+            <button class="btn btn-primary" id="resumeBtn">RESUME</button>
+            <button class="btn btn-secondary" id="restartBtn">RESTART (Level 1)</button>
+        </div>
+    </div>
+
+    <!-- Overlay transisi level -->
+    <div id="level-transition">
+        <div class="level-text" id="levelText">Level 1</div>
+    </div>
+
+    <!-- Import Three.js -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        // ================== GAME LOGIKA ==================
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+        // --- Inisialisasi Scene ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b1120);
+        scene.fog = new THREE.Fog(0x0b1120, 50, 200);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 500);
+        camera.position.set(40, 25, 70);
+        camera.lookAt(20, 5, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        document.body.appendChild(renderer.domElement);
+
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0px';
+        labelRenderer.domElement.style.left = '0px';
+        labelRenderer.domElement.style.pointerEvents = 'none';
+        document.body.appendChild(labelRenderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxPitch = Math.PI/2;
+        controls.minDistance = 30;
+        controls.maxDistance = 200;
+        controls.target.set(20, 5, 0);
+
+        // --- Pencahayaan ---
+        const ambientLight = new THREE.AmbientLight(0x404060);
+        scene.add(ambientLight);
+        const sunLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        sunLight.position.set(30, 40, 20);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 1024;
+        sunLight.shadow.mapSize.height = 1024;
+        sunLight.shadow.camera.left = -80;
+        sunLight.shadow.camera.right = 80;
+        sunLight.shadow.camera.top = 80;
+        sunLight.shadow.camera.bottom = -80;
+        sunLight.shadow.camera.near = 1;
+        sunLight.shadow.camera.far = 120;
+        scene.add(sunLight);
+        const fillLight = new THREE.PointLight(0x446688, 0.5);
+        fillLight.position.set(-20, 10, 30);
+        scene.add(fillLight);
+
+        // --- Objek Dasar ---
+        const groundGeo = new THREE.CircleGeometry(150, 64);
+        const groundMat = new THREE.MeshStandardMaterial({ color: 0x1e2a3a });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI/2;
+        ground.position.y = 0;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        const gridHelper = new THREE.GridHelper(200, 40, 0x00ffff, 0x335588);
+        gridHelper.position.y = 0.01;
+        scene.add(gridHelper);
+
+        // ===== MERIAM 3D KEREN =====
+        const cannonGroup = new THREE.Group();
+        cannonGroup.position.set(0,0,0);
+
+        // Base (tetap)
+        const baseGeo = new THREE.CylinderGeometry(4, 5, 2, 32);
+        const baseMat = new THREE.MeshStandardMaterial({ color: 0x556677, roughness: 0.4, metalness: 0.7, emissive: new THREE.Color(0x112233) });
+        const base = new THREE.Mesh(baseGeo, baseMat);
+        base.position.y = 1;
+        base.castShadow = true;
+        base.receiveShadow = true;
+        cannonGroup.add(base);
+
+        // Turret group (berputar horizontal)
+        const turretGroup = new THREE.Group();
+        turretGroup.position.y = 2.5;
+
+        // Bagian bawah turret
+        const turretBaseGeo = new THREE.CylinderGeometry(2.5, 2.8, 1.2, 24);
+        const turretBaseMat = new THREE.MeshStandardMaterial({ color: 0x8899aa, roughness: 0.3, metalness: 0.8 });
+        const turretBase = new THREE.Mesh(turretBaseGeo, turretBaseMat);
+        turretBase.position.y = 0.6;
+        turretBase.castShadow = true;
+        turretBase.receiveShadow = true;
+        turretGroup.add(turretBase);
+
+        // Penyangga laras
+        const supportGeo = new THREE.BoxGeometry(1.5, 0.8, 2);
+        const supportMat = new THREE.MeshStandardMaterial({ color: 0x99aabb });
+        const support = new THREE.Mesh(supportGeo, supportMat);
+        support.position.set(1.2, 1.2, 0);
+        support.castShadow = true;
+        support.receiveShadow = true;
+        turretGroup.add(support);
+
+        const support2 = support.clone();
+        support2.position.set(-1.2, 1.2, 0);
+        turretGroup.add(support2);
+
+        // Laras (akan dirotasi secara vertikal)
+        const barrelGroup = new THREE.Group();
+        barrelGroup.position.set(1.8, 1.2, 0);
+
+        // Tabung laras utama
+        const barrelCylinderGeo = new THREE.CylinderGeometry(0.9, 1.0, 6, 16);
+        const barrelMat = new THREE.MeshStandardMaterial({ color: 0xccccdd, roughness: 0.2, metalness: 0.9, emissive: new THREE.Color(0x222233) });
+        const barrelCylinder = new THREE.Mesh(barrelCylinderGeo, barrelMat);
+        barrelCylinder.rotation.z = Math.PI/2;
+        barrelCylinder.position.set(2.5, 0, 0);
+        barrelCylinder.castShadow = true;
+        barrelCylinder.receiveShadow = true;
+        barrelGroup.add(barrelCylinder);
+
+        // Ujung laras (lebih tebal)
+        const muzzleGeo = new THREE.CylinderGeometry(1.2, 1.2, 0.8, 12);
+        const muzzleMat = new THREE.MeshStandardMaterial({ color: 0xeeccaa, roughness: 0.5, metalness: 0.6 });
+        const muzzle = new THREE.Mesh(muzzleGeo, muzzleMat);
+        muzzle.rotation.z = Math.PI/2;
+        muzzle.position.set(5.2, 0, 0);
+        muzzle.castShadow = true;
+        muzzle.receiveShadow = true;
+        barrelGroup.add(muzzle);
+
+        // Detail tambahan: lingkaran di laras
+        const ringGeo = new THREE.TorusGeometry(0.9, 0.15, 8, 20);
+        const ringMat = new THREE.MeshStandardMaterial({ color: 0xaa9977 });
+        const ring1 = new THREE.Mesh(ringGeo, ringMat);
+        ring1.rotation.y = Math.PI/2;
+        ring1.position.set(1.8, 0, 0);
+        barrelGroup.add(ring1);
+
+        const ring2 = ring1.clone();
+        ring2.position.set(3.8, 0, 0);
+        barrelGroup.add(ring2);
+
+        turretGroup.add(barrelGroup);
+        cannonGroup.add(turretGroup);
+
+        scene.add(cannonGroup);
+
+        // Fungsi untuk memperbarui rotasi meriam berdasarkan slider
+        function updateCannonRotation() {
+            const theta = THREE.MathUtils.degToRad(parseFloat(thetaSlider.value)); // elevasi
+            const phi = THREE.MathUtils.degToRad(parseFloat(phiSlider.value));   // azimuth
+
+            // Putar turret secara horizontal (azimuth) - dibalik agar arah laras sesuai dengan arah tembakan
+            // Arah tembakan: vx = cos(theta)*cos(phi), vz = cos(theta)*sin(phi)
+            // Agar laras menghadap ke arah (cos(phi), 0, sin(phi)), kita perlu rotasi Y sebesar -phi
+            turretGroup.rotation.y = -phi;
+
+            // Putar laras secara vertikal (elevasi) - positif = naik
+            barrelGroup.rotation.z = theta;
+        }
+
+        // Proyektil
+        const projectile = new THREE.Mesh(new THREE.SphereGeometry(1, 24), new THREE.MeshStandardMaterial({ color: 0xffaa00, emissive: 0x442200 }));
+        projectile.castShadow = true;
+        projectile.receiveShadow = true;
+        projectile.position.set(0, 3.5, 0);
+        scene.add(projectile);
+
+        // Garis lintasan
+        const lineMaterial = new THREE.LineBasicMaterial({ color: 0x00ffff });
+        const points = [new THREE.Vector3(0, 3.5, 0), new THREE.Vector3(20, 8, 0)];
+        const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
+        const trajectoryLine = new THREE.Line(lineGeo, lineMaterial);
+        scene.add(trajectoryLine);
+
+        // Group untuk target, partikel, jejak
+        const targetsGroup = new THREE.Group();
+        scene.add(targetsGroup);
+        const particleGroup = new THREE.Group();
+        scene.add(particleGroup);
+        const trailGroup = new THREE.Group();
+        scene.add(trailGroup);
+
+        // Background stars
+        const starsGeometry = new THREE.BufferGeometry();
+        const starsCount = 500;
+        const starPositions = new Float32Array(starsCount * 3);
+        for (let i = 0; i < starsCount; i++) {
+            starPositions[i*3] = (Math.random() - 0.5) * 400;
+            starPositions[i*3+1] = (Math.random() - 0.5) * 200;
+            starPositions[i*3+2] = (Math.random() - 0.5) * 400 - 100;
+        }
+        starsGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starsMaterial = new THREE.PointsMaterial({ color: 0x888888, size: 0.5 });
+        const stars = new THREE.Points(starsGeometry, starsMaterial);
+        scene.add(stars);
+
+        // --- State Game ---
+        let g = 9.8;
+        const gameState = {
+            level: 1,
+            score: 0,
+            combo: 0,
+            achievements: { firstHit: false, combo3: false },
+            settings: { 
+                sound: true, 
+                particles: true, 
+                shake: true
+            },
+            paused: false,
+            bottomPanelVisible: true,
+            projectile: {
+                pos: new THREE.Vector3(0, 3.5, 0),
+                vel: new THREE.Vector3(0, 0, 0),
+                isFlying: false,
+                mass: 1.0,
+                drag: 0.1,
+                blastRadius: 1.0
+            },
+            wind: new THREE.Vector3(0, 0, 0),
+            gustTimer: 0,
+            targets: [],
+            levelTransition: false
+        };
+
+        // --- UI Elements ---
+        const thetaSlider = document.getElementById('thetaSlider');
+        const phiSlider = document.getElementById('phiSlider');
+        const speedSlider = document.getElementById('speedSlider');
+        const massSlider = document.getElementById('massSlider');
+        const dragSlider = document.getElementById('dragSlider');
+        const blastSlider = document.getElementById('blastSlider');
+        const thetaValue = document.getElementById('thetaValue');
+        const phiValue = document.getElementById('phiValue');
+        const speedValue = document.getElementById('speedValue');
+        const massValue = document.getElementById('massValue');
+        const dragValue = document.getElementById('dragValue');
+        const blastValue = document.getElementById('blastValue');
+        const launchBtn = document.getElementById('launchBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const nextLevelBtn = document.getElementById('nextLevelBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const levelDisplay = document.getElementById('levelDisplay');
+        const comboDisplay = document.getElementById('comboDisplay');
+        const windIndicator = document.getElementById('windIndicator');
+        const windValue = document.getElementById('windValue');
+        const gustValue = document.getElementById('gustValue');
+        const winPopup = document.getElementById('winPopup');
+        const continueBtn = document.getElementById('continueBtn');
+        const pauseMenu = document.getElementById('pause-menu');
+        const resumeBtn = document.getElementById('resumeBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const comboPopup = document.getElementById('combo-popup');
+        const targetProgressFill = document.getElementById('target-progress-fill');
+
+        // --- Info Popup ---
+        const infoPopup = document.getElementById('infoPopup');
+        const infoTitle = document.getElementById('infoTitle');
+        const infoContent = document.getElementById('infoContent');
+        const infoPrev = document.getElementById('infoPrev');
+        const infoNext = document.getElementById('infoNext');
+        const closeInfoBtn = document.getElementById('closeInfoBtn');
+
+        const infoContents = [
+            { title: "📖 TENTANG GAME", body: "<p>Quantum Cannon adalah game artileri 3D dengan fisika realistis. Kendalikan meriam canggih ini untuk menghancurkan target.</p><p>Fitur: sudut elevasi & azimuth, massa, drag, radius ledakan, angin dinamis, target bergerak, dan banyak lagi.</p>" },
+            { title: "🎮 CARA MAIN", body: "<p>1. Atur sudut elevasi (θ) dan azimuth (φ).<br>2. Atur kecepatan awal.<br>3. Sesuaikan massa, drag, radius ledakan.<br>4. Tekan LUNCUR untuk menembak.<br>5. Hancurkan semua target.<br><br>Level 3: angin dinamis.<br>Level 4: target berperisai.<br>Level 5: gravitasi rendah.</p>" },
+            { title: "👨‍💻 DEVELOPER", body: '<div class="profile-grid"><div class="profile-item"><div class="profile-avatar">J</div><div class="profile-name">Joshua</div></div><div class="profile-item"><div class="profile-avatar">D</div><div class="profile-name">Dzaki</div></div><div class="profile-item"><div class="profile-avatar">D</div><div class="profile-name">Dani</div></div><div class="profile-item"><div class="profile-avatar">R</div><div class="profile-name">Rafi</div></div><div class="profile-item"><div class="profile-avatar">F</div><div class="profile-name">Fatir</div></div><div class="profile-item"><div class="profile-avatar">H</div><div class="profile-name">Hafiz</div></div></div>' },
+            { title: "📌 VERSI 2.1", body: "<p>+ Meriam 3D keren dengan rotasi elevasi & azimuth<br>+ Efek partikel & shockwave<br>+ Screen shake<br>+ Progress bar target<br>+ Transisi level fade</p>" }
+        ];
+
+        let currentInfoIndex = 0;
+
+        function updateInfoPopupContent(index) {
+            currentInfoIndex = index;
+            infoTitle.textContent = infoContents[index].title;
+            infoContent.innerHTML = infoContents[index].body;
+        }
+
+        function showInfoPopup(index) {
+            updateInfoPopupContent(index);
+            infoPopup.classList.remove('hidden');
+            gameState.paused = true;
+        }
+
+        function closeInfoPopup() {
+            infoPopup.classList.add('hidden');
+            gameState.paused = false;
+        }
+
+        function bounceItemThreeTimes(item, callback) {
+            let bounceCount = 0;
+            const maxBounces = 3;
+            function doBounce() {
+                if (bounceCount >= maxBounces) {
+                    if (callback) callback();
+                    return;
+                }
+                item.classList.add('bounce');
+                setTimeout(() => {
+                    item.classList.remove('bounce');
+                    bounceCount++;
+                    setTimeout(doBounce, 100);
+                }, 300);
+            }
+            doBounce();
+        }
+
+        document.getElementById('navAboutSlide').addEventListener('click', () => bounceItemThreeTimes(document.getElementById('navAboutSlide'), () => showInfoPopup(0)));
+        document.getElementById('navHowToSlide').addEventListener('click', () => bounceItemThreeTimes(document.getElementById('navHowToSlide'), () => showInfoPopup(1)));
+        document.getElementById('navDevSlide').addEventListener('click', () => bounceItemThreeTimes(document.getElementById('navDevSlide'), () => showInfoPopup(2)));
+        document.getElementById('navVersionSlide').addEventListener('click', () => bounceItemThreeTimes(document.getElementById('navVersionSlide'), () => showInfoPopup(3)));
+
+        infoPrev.addEventListener('click', () => {
+            let newIndex = (currentInfoIndex - 1 + infoContents.length) % infoContents.length;
+            updateInfoPopupContent(newIndex);
+        });
+        infoNext.addEventListener('click', () => {
+            let newIndex = (currentInfoIndex + 1) % infoContents.length;
+            updateInfoPopupContent(newIndex);
+        });
+        closeInfoBtn.addEventListener('click', closeInfoPopup);
+
+        // Audio
+        let audioCtx = null;
+        const sounds = {};
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            sounds.launch = { type: 'osc', freq: 200, duration: 0.2 };
+            sounds.hit = { type: 'osc', freq: 400, duration: 0.1 };
+            sounds.explosion = { type: 'noise', duration: 0.3 };
+        }
+        function playSound(snd) {
+            if (!gameState.settings.sound || !audioCtx) return;
+            if (snd.type === 'noise') {
+                const bufferSize = 4096;
+                const noiseNode = audioCtx.createScriptProcessor(bufferSize,1,1);
+                noiseNode.onaudioprocess = (e) => {
+                    const out = e.outputBuffer.getChannelData(0);
+                    for(let i=0; i<bufferSize; i++) out[i] = Math.random()*2-1;
+                };
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + snd.duration);
+                noiseNode.connect(gain);
+                gain.connect(audioCtx.destination);
+                setTimeout(() => { noiseNode.disconnect(); gain.disconnect(); }, snd.duration*1000);
+            } else {
+                const osc = audioCtx.createOscillator();
+                osc.frequency.value = snd.freq;
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + snd.duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + snd.duration);
+            }
+        }
+        document.body.addEventListener('click', initAudio, { once: true });
+        document.body.addEventListener('touchstart', initAudio, { once: true });
+
+        // Screen shake
+        function shakeScreen(intensity = 5) {
+            if (!gameState.settings.shake) return;
+            const originalPos = camera.position.clone();
+            const duration = 200;
+            const startTime = performance.now();
+            function shake() {
+                const now = performance.now();
+                const elapsed = now - startTime;
+                if (elapsed < duration) {
+                    const factor = (1 - elapsed/duration) * intensity;
+                    camera.position.x = originalPos.x + (Math.random() - 0.5) * factor;
+                    camera.position.y = originalPos.y + (Math.random() - 0.5) * factor;
+                    requestAnimationFrame(shake);
+                } else {
+                    camera.position.copy(originalPos);
+                }
+            }
+            shake();
+        }
+
+        // Update slider readout
+        function updateSliderReadout() {
+            thetaValue.textContent = parseFloat(thetaSlider.value).toFixed(0)+'°';
+            phiValue.textContent = parseFloat(phiSlider.value).toFixed(0)+'°';
+            speedValue.textContent = speedSlider.value;
+            massValue.textContent = parseFloat(massSlider.value).toFixed(1);
+            dragValue.textContent = parseFloat(dragSlider.value).toFixed(2);
+            blastValue.textContent = parseFloat(blastSlider.value).toFixed(1);
+            updateCannonRotation(); // update meriam setiap slider berubah
+        }
+        thetaSlider.addEventListener('input', updateSliderReadout);
+        phiSlider.addEventListener('input', updateSliderReadout);
+        speedSlider.addEventListener('input', updateSliderReadout);
+        massSlider.addEventListener('input', updateSliderReadout);
+        dragSlider.addEventListener('input', updateSliderReadout);
+        blastSlider.addEventListener('input', updateSliderReadout);
+        updateSliderReadout();
+
+        // Prediksi lintasan
+        function updateTrajectory() {
+            const theta = THREE.MathUtils.degToRad(parseFloat(thetaSlider.value));
+            const phi = THREE.MathUtils.degToRad(parseFloat(phiSlider.value));
+            const speed = parseFloat(speedSlider.value);
+            const mass = parseFloat(massSlider.value);
+            const drag = parseFloat(dragSlider.value);
+            let vx = speed * Math.cos(theta) * Math.cos(phi);
+            let vy = speed * Math.sin(theta);
+            let vz = speed * Math.cos(theta) * Math.sin(phi);
+            const dt = 0.2;
+            const points = [];
+            let x=0, y=3.5, z=0;
+            let steps=0;
+            while (y>=0 && steps<200) {
+                points.push(new THREE.Vector3(x,y,z));
+                const v = Math.sqrt(vx*vx+vy*vy+vz*vz);
+                const dragForce = drag * v * v;
+                const ax = -dragForce * (vx/(v+0.001))/mass + gameState.wind.x;
+                const ay = -g - dragForce * (vy/(v+0.001))/mass;
+                const az = -dragForce * (vz/(v+0.001))/mass + gameState.wind.z;
+                vx += ax*dt; vy += ay*dt; vz += az*dt;
+                x += vx*dt; y += vy*dt; z += vz*dt;
+                steps++;
+            }
+            if (y<0) points.push(new THREE.Vector3(x,0,z));
+            const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
+            trajectoryLine.geometry.dispose();
+            trajectoryLine.geometry = lineGeo;
+        }
+
+        // Angin dinamis level 3
+        function updateWind(dt) {
+            if (gameState.level === 3) {
+                gameState.gustTimer += dt;
+                const gust = Math.sin(gameState.gustTimer * 2) * 3;
+                gameState.wind.x = 2 + gust;
+                gameState.wind.z = 1 + Math.cos(gameState.gustTimer * 1.5) * 2;
+                windIndicator.classList.remove('hidden');
+                windValue.textContent = `(${gameState.wind.x.toFixed(1)},${gameState.wind.z.toFixed(1)})`;
+                gustValue.textContent = `G:${gust.toFixed(1)}`;
+            } else {
+                gameState.wind.set(0,0,0);
+                windIndicator.classList.add('hidden');
+            }
+        }
+
+        // Buat target per level
+        function createTargetsForLevel(level) {
+            while(targetsGroup.children.length) targetsGroup.remove(targetsGroup.children[0]);
+            gameState.targets = [];
+            const targetTypes = [
+                { type:'static', color:0xffaa00, health:1, points:100, pos:[30,2,10] },
+                { type:'static', color:0xffaa00, health:1, points:100, pos:[45,2,-15] },
+                { type:'moving', color:0xff5555, health:1, points:150, pos:[25,2,25], moveAxis:'x', range:12, speed:1.5 },
+                { type:'shielded', color:0x5555ff, health:2, points:250, pos:[50,2,10] },
+                { type:'bonus', color:0x55ff55, health:1, points:500, pos:[20,2,-20] }
+            ];
+            let selected = level===1 ? targetTypes.slice(0,1) :
+                           level===2 ? targetTypes.slice(0,2) :
+                           level===3 ? [targetTypes[2]] :
+                           level===4 ? [targetTypes[3]] :
+                           level===5 ? targetTypes.slice(4) : targetTypes;
+            selected.forEach(t => {
+                const sphere = new THREE.Mesh(new THREE.SphereGeometry(2,24), new THREE.MeshStandardMaterial({color:t.color, emissive:0x222222}));
+                sphere.position.set(t.pos[0], t.pos[1], t.pos[2]);
+                sphere.castShadow = true; sphere.receiveShadow = true;
+                targetsGroup.add(sphere);
+                const div = document.createElement('div');
+                div.textContent = t.type==='shielded'?'🛡️':(t.type==='bonus'?'💰':'🎯');
+                div.style.color='white'; div.style.fontSize='28px';
+                const label = new CSS2DObject(div);
+                label.position.set(t.pos[0], t.pos[1]+3, t.pos[2]);
+                targetsGroup.add(label);
+                gameState.targets.push({
+                    mesh: sphere, label: label,
+                    type: t.type, health: t.health, points: t.points,
+                    pos: new THREE.Vector3(t.pos[0], t.pos[1], t.pos[2]),
+                    moveAxis: t.moveAxis, moveRange: t.range, moveSpeed: t.speed, movePhase: 0
+                });
+            });
+            updateProgressBar();
+        }
+
+        function updateProgressBar() {
+            const totalHealth = gameState.targets.reduce((acc, t) => acc + t.health, 0);
+            const initialHealth = gameState.targets.reduce((acc, t) => acc + (t.type==='shielded'?2:1), 0);
+            const percent = ((initialHealth - totalHealth) / initialHealth) * 100;
+            targetProgressFill.style.width = percent + '%';
+            targetProgressFill.classList.add('pulse');
+            setTimeout(() => targetProgressFill.classList.remove('pulse'), 300);
+        }
+
+        function launch() {
+            if (gameState.projectile.isFlying || gameState.paused) return;
+            const theta = THREE.MathUtils.degToRad(parseFloat(thetaSlider.value));
+            const phi = THREE.MathUtils.degToRad(parseFloat(phiSlider.value));
+            const speed = parseFloat(speedSlider.value);
+            gameState.projectile.mass = parseFloat(massSlider.value);
+            gameState.projectile.drag = parseFloat(dragSlider.value);
+            gameState.projectile.blastRadius = parseFloat(blastSlider.value);
+            gameState.projectile.vel.set(
+                speed * Math.cos(theta) * Math.cos(phi),
+                speed * Math.sin(theta),
+                speed * Math.cos(theta) * Math.sin(phi)
+            );
+            gameState.projectile.pos.set(0, 3.5, 0);
+            gameState.projectile.isFlying = true;
+            while(trailGroup.children.length) trailGroup.remove(trailGroup.children[0]);
+            playSound(sounds.launch);
+        }
+
+        function resetProjectile() {
+            gameState.projectile.isFlying = false;
+            gameState.projectile.pos.set(0, 3.5, 0);
+            projectile.position.copy(gameState.projectile.pos);
+            gameState.projectile.vel.set(0,0,0);
+            while(trailGroup.children.length) trailGroup.remove(trailGroup.children[0]);
+        }
+
+        function createFireTrail(pos, vel) {
+            const canvas = document.createElement('canvas');
+            canvas.width=16; canvas.height=16;
+            const ctx = canvas.getContext('2d');
+            const gradient = ctx.createRadialGradient(8,8,0,8,8,8);
+            gradient.addColorStop(0, '#ffaa00');
+            gradient.addColorStop(0.5, '#ff5500');
+            gradient.addColorStop(1, 'rgba(255,0,0,0)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0,0,16,16);
+            const tex = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.SpriteMaterial({ map:tex, blending:THREE.AdditiveBlending, depthWrite:false });
+            const sprite = new THREE.Sprite(mat);
+            sprite.position.copy(pos);
+            sprite.scale.set(0.8,0.8,1);
+            return sprite;
+        }
+
+        function createShockwave(position, radius = 5) {
+            if (!gameState.settings.particles) return;
+            const geometry = new THREE.TorusGeometry(0.5, 0.2, 16, 64);
+            const material = new THREE.MeshStandardMaterial({
+                color: 0xffaa00,
+                emissive: 0xff5500,
+                transparent: true,
+                opacity: 0.8,
+                side: THREE.DoubleSide
+            });
+            const ring = new THREE.Mesh(geometry, material);
+            ring.position.copy(position);
+            ring.rotation.x = Math.PI / 2;
+            scene.add(ring);
+            const startTime = performance.now();
+            const duration = 400;
+            function animateRing() {
+                const now = performance.now();
+                const elapsed = now - startTime;
+                if (elapsed < duration) {
+                    const progress = elapsed / duration;
+                    const scale = 1 + progress * (radius / 0.5);
+                    ring.scale.set(scale, scale, scale);
+                    ring.material.opacity = 0.8 * (1 - progress);
+                    requestAnimationFrame(animateRing);
+                } else {
+                    scene.remove(ring);
+                    ring.geometry.dispose();
+                    ring.material.dispose();
+                }
+            }
+            requestAnimationFrame(animateRing);
+        }
+
+        function updateProjectile(dt) {
+            if (!gameState.projectile.isFlying) return;
+            const p = gameState.projectile;
+            const v = p.vel.length();
+            const dragForce = p.drag * v * v;
+            const ax = -dragForce * (p.vel.x/(v+0.001))/p.mass + gameState.wind.x;
+            const ay = -g - dragForce * (p.vel.y/(v+0.001))/p.mass;
+            const az = -dragForce * (p.vel.z/(v+0.001))/p.mass + gameState.wind.z;
+            p.vel.x += ax*dt; p.vel.y += ay*dt; p.vel.z += az*dt;
+            p.pos.x += p.vel.x*dt; p.pos.y += p.vel.y*dt; p.pos.z += p.vel.z*dt;
+            
+            if (gameState.settings.particles) {
+                for (let i=0; i<3; i++) {
+                    const trail = createFireTrail(p.pos.clone(), p.vel.clone());
+                    trailGroup.add(trail);
+                    setTimeout(() => trailGroup.remove(trail), 300);
+                }
+            }
+            
+            projectile.position.copy(p.pos);
+            if (p.pos.y <= 1) {
+                p.pos.y = 1;
+                p.isFlying = false;
+                checkExplosion(p.pos, p.blastRadius);
+                setTimeout(() => {
+                    resetProjectile();
+                }, 250);
+            }
+        }
+
+        function checkExplosion(pos, radius) {
+            let hitCount = 0;
+            const destroyedTargets = [];
+            
+            gameState.targets.forEach(target => {
+                const d = pos.distanceTo(target.mesh.position);
+                if (d <= radius + 2) {
+                    target.health--;
+                    hitCount++;
+                    playSound(sounds.hit);
+                    
+                    target.mesh.material.emissive.setHex(0xff0000);
+                    target.mesh.scale.set(1.2,1.2,1.2);
+                    setTimeout(() => {
+                        target.mesh.material.emissive.setHex(0x222222);
+                        target.mesh.scale.set(1,1,1);
+                    }, 200);
+                    
+                    if (target.health <= 0) {
+                        destroyedTargets.push(target);
+                    }
+                }
+            });
+
+            if (hitCount > 0) {
+                // Tambah combo sebanyak jumlah target yang terkena
+                gameState.combo += hitCount;
+                comboDisplay.textContent = gameState.combo;
+                
+                // Beri skor untuk target yang hancur (menggunakan combo setelah ditambah)
+                destroyedTargets.forEach(target => {
+                    gameState.score += target.points * gameState.combo;
+                    targetsGroup.remove(target.mesh);
+                    targetsGroup.remove(target.label);
+                    gameState.targets = gameState.targets.filter(t => t !== target);
+                    spawnExplosion(target.mesh.position);
+                    createShockwave(target.mesh.position, 3);
+                });
+
+                // Update UI
+                scoreDisplay.textContent = gameState.score;
+                if (!gameState.achievements.firstHit) {
+                    gameState.achievements.firstHit = true;
+                    updateAchievementDisplay();
+                }
+                updateProgressBar();
+                createShockwave(pos, radius);
+
+                // Cek combo 3 untuk achievement
+                if (gameState.combo >= 3 && !gameState.achievements.combo3) {
+                    gameState.achievements.combo3 = true;
+                    updateAchievementDisplay();
+                    comboPopup.textContent = `COMBO x${gameState.combo}`;
+                    comboPopup.classList.add('active');
+                    setTimeout(() => comboPopup.classList.remove('active'), 1000);
+                }
+            } else {
+                // Tidak ada hit, reset combo
+                gameState.combo = 0;
+                comboDisplay.textContent = '0';
+            }
+
+            if (gameState.targets.length === 0) {
+                levelComplete();
+                shakeScreen(8);
+            } else {
+                if (hitCount > 0) shakeScreen(4);
+            }
+        }
+
+        function spawnExplosion(pos) {
+            if (!gameState.settings.particles) return;
+            for (let i=0; i<30; i++) {
+                const canvas = document.createElement('canvas');
+                canvas.width=12; canvas.height=12;
+                const ctx = canvas.getContext('2d');
+                const gradient = ctx.createRadialGradient(6,6,0,6,6,6);
+                gradient.addColorStop(0, '#ffff00');
+                gradient.addColorStop(0.5, '#ffaa00');
+                gradient.addColorStop(1, 'rgba(255,0,0,0)');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0,0,12,12);
+                const tex = new THREE.CanvasTexture(canvas);
+                const mat = new THREE.SpriteMaterial({ map:tex, blending:THREE.AdditiveBlending });
+                const sprite = new THREE.Sprite(mat);
+                sprite.position.copy(pos.clone().add(new THREE.Vector3((Math.random()-0.5)*5, (Math.random()-0.5)*5, (Math.random()-0.5)*5)));
+                sprite.scale.set(1.5,1.5,1);
+                particleGroup.add(sprite);
+            }
+        }
+
+        function levelComplete() {
+            winPopup.classList.remove('hidden');
+            let message = `Level ${gameState.level} selesai! Skor: ${gameState.score}`;
+            if (gameState.level === 5) {
+                message = `🎉 SELAMAT! Anda telah menyelesaikan semua level! Skor akhir: ${gameState.score}. Klik LANJUT untuk bermain lagi dari level 1.`;
+            }
+            document.getElementById('winMessage').innerHTML = message;
+            playSound(sounds.explosion);
+        }
+
+        function updateTargets(dt) {
+            gameState.targets.forEach(t => {
+                if (t.type === 'moving') {
+                    t.movePhase += dt * t.moveSpeed;
+                    const off = Math.sin(t.movePhase) * t.moveRange;
+                    t.mesh.position.x = t.pos.x + off;
+                    t.label.position.x = t.pos.x + off;
+                }
+            });
+        }
+
+        function updateParticles(dt) {
+            for (let i = particleGroup.children.length-1; i>=0; i--) {
+                const p = particleGroup.children[i];
+                p.material.opacity -= dt * 1.5;
+                p.scale.multiplyScalar(0.95);
+                if (p.material.opacity <= 0) {
+                    particleGroup.remove(p);
+                    p.material.dispose();
+                }
+            }
+        }
+
+        function setLevel(level) {
+            showLevelTransition(level);
+            gameState.levelTransition = true;
+            setTimeout(() => {
+                gameState.level = level;
+                levelDisplay.textContent = level;
+                createTargetsForLevel(level);
+                resetProjectile();
+                updateTrajectory();
+                gameState.combo = 0;
+                comboDisplay.textContent = '0';
+                g = (level === 5) ? 4.9 : 9.8;
+                gameState.levelTransition = false;
+            }, 300);
+        }
+
+        function showLevelTransition(newLevel) {
+            const overlay = document.getElementById('level-transition');
+            const levelText = document.getElementById('levelText');
+            levelText.textContent = `Level ${newLevel}`;
+            overlay.classList.add('show');
+            setTimeout(() => {
+                overlay.classList.remove('show');
+            }, 600);
+        }
+
+        function updateAchievementDisplay() {
+            const list = document.getElementById('achievement-list');
+            list.innerHTML = '';
+            list.innerHTML += `<div class="achievement ${gameState.achievements.firstHit?'unlocked':''}">🔰 First Hit</div>`;
+            list.innerHTML += `<div class="achievement ${gameState.achievements.combo3?'unlocked':''}">⚡ Combo 3</div>`;
+        }
+
+        // --- Event Listeners ---
+        launchBtn.addEventListener('click', launch);
+        resetBtn.addEventListener('click', resetProjectile);
+        nextLevelBtn.addEventListener('click', () => {
+            let next = (gameState.level % 5) + 1;
+            setLevel(next);
+        });
+        pauseBtn.addEventListener('click', () => {
+            gameState.paused = true;
+            pauseMenu.classList.remove('hidden');
+        });
+        resumeBtn.addEventListener('click', () => {
+            gameState.paused = false;
+            pauseMenu.classList.add('hidden');
+        });
+        restartBtn.addEventListener('click', () => {
+            setLevel(1);
+            gameState.paused = false;
+            pauseMenu.classList.add('hidden');
+        });
+        continueBtn.addEventListener('click', () => {
+            winPopup.classList.add('hidden');
+            let next = (gameState.level % 5) + 1;
+            setLevel(next);
+        });
+
+        // Toggle menu
+        const menuToggle = document.getElementById('menuToggle');
+        const slideMenu = document.getElementById('slideMenu');
+        menuToggle.addEventListener('click', () => {
+            menuToggle.classList.toggle('open');
+            slideMenu.classList.toggle('open');
+        });
+
+        // Toggle bottom panel
+        const toggleBottom = document.getElementById('toggle-bottom');
+        const bottomPanel = document.getElementById('bottom-panel');
+        toggleBottom.addEventListener('click', () => {
+            gameState.bottomPanelVisible = !gameState.bottomPanelVisible;
+            if (gameState.bottomPanelVisible) {
+                bottomPanel.classList.remove('bottom-hidden');
+                toggleBottom.textContent = '▼';
+            } else {
+                bottomPanel.classList.add('bottom-hidden');
+                toggleBottom.textContent = '▲';
+            }
+        });
+
+        // Inisialisasi
+        setLevel(1);
+        updateAchievementDisplay();
+
+        // Animasi loop
+        let clock = new THREE.Clock();
+        function animate() {
+            if (!gameState.paused && !gameState.levelTransition) {
+                const delta = Math.min(clock.getDelta(), 0.1);
+                updateWind(delta);
+                updateTargets(delta);
+                updateProjectile(delta);
+                updateParticles(delta);
+                updateTrajectory();
+                controls.update();
+                stars.rotation.y += 0.0005;
+            } else {
+                clock.getDelta();
+            }
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
